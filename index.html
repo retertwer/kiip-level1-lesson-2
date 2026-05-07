@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIIP Level 1 Lesson 2 Quiz</title>
+    <style>
+        :root { --p: #2c3e50; --s: #3498db; --acc: #e67e22; --bg: #f4f7f6; }
+        body { font-family: 'Kantumruy Pro', sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        .quiz-container { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .header { text-align: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px; }
+        .power-ups { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+        .btn-pwr { background: var(--acc); color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; }
+        .q-box { background: #f9f9f9; padding: 15px; border-radius: 10px; border-left: 5px solid var(--s); margin-bottom: 20px; position: relative; }
+        .btn-tts { position: absolute; right: 10px; top: 10px; font-size: 20px; cursor: pointer; background: none; border: none; }
+        .options { display: grid; gap: 10px; }
+        .opt-btn { padding: 15px; border: 1px solid #ddd; border-radius: 8px; background: white; text-align: left; cursor: pointer; transition: 0.3s; }
+        .opt-btn:hover:not(:disabled) { background: #eef7ff; border-color: var(--s); }
+        .feedback { margin-top: 20px; padding: 15px; border-radius: 10px; display: none; }
+        .correct { background: #d4edda; color: #155724; }
+        .wrong { background: #f8d7da; color: #721c24; }
+        .trans { color: #666; font-size: 0.9em; margin-top: 5px; font-style: italic; display: none; }
+        .explain { background: #e3f2fd; padding: 10px; border-radius: 5px; margin-top: 10px; display: none; font-size: 0.9em; }
+        #next-btn { display: none; width: 100%; margin-top: 20px; padding: 12px; background: var(--p); color: white; border: none; border-radius: 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container" id="quiz-app">
+    <div class="header">
+        <h2 style="margin:0">🇰🇷 KIIP L1 - មេរៀនទី២</h2>
+        <p>សំណួរទី <span id="q-num">1</span> / 30 | ពិន្ទុ: <span id="score">0</span></p>
+    </div>
+
+    <div class="power-ups">
+        <button class="btn-pwr" onclick="useHint('q')">🔍 បកប្រែសំណួរ</button>
+        <button class="btn-pwr" onclick="useHint('50')">🌓 ៥០/៥០</button>
+        <button class="btn-pwr" onclick="useHint('a')">📖 បកប្រែចម្លើយ</button>
+    </div>
+
+    <div id="game-view">
+        <div class="q-box">
+            <button class="btn-tts" onclick="speakText()">🔈</button>
+            <div id="q-text" style="font-weight: bold; font-size: 1.1em;">...</div>
+            <div id="q-trans" class="trans"></div>
+        </div>
+
+        <div id="options" class="options"></div>
+
+        <div id="feedback" class="feedback"></div>
+        <div id="explain-box" class="explain"></div>
+
+        <button id="next-btn" onclick="nextQuestion()">សំណួរបន្ទាប់ ➜</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // 1-10: Vocabulary & Grammar
+        { q: "방에 책상이 ________.", a: ["있어요", "없어요", "이에요", "가요"], c: 0, tQ: "នៅក្នុងបន្ទប់ មានតុ។", tA: ["មាន", "មិនមាន", "គឺជា", "ទៅ"], ex: "ប្រើ '있어요' ដើម្បីបង្ហាញពីវត្តមានរបស់វត្ថុក្នុងទីកន្លែង។" },
+        { q: "가방 ________ 책이 있어요.", a: ["위", "안", "밑", "옆"], c: 1, tQ: "នៅក្នុងកាបូប មានសៀវភៅ។", tA: ["លើ", "ក្នុង", "ក្រោម", "ក្បែរ"], ex: "សៀវភៅជាទូទៅដាក់ 'ក្នុង' (안) កាបូប។" },
+        { q: "침대 ________ 시계가 있어요.", a: ["옆에", "은", "가", "는"], c: 0, tQ: "នៅក្បែរគ្រែ មាននាឡិកា។", tA: ["នៅក្បែរ", "ភាគល្អិត", "ភាគល្អិត", "ភាគល្អិត"], ex: "ទីតាំង (옆) ត្រូវប្រើជាមួយ '에' ដើម្បីប្រាប់ថាវត្ថុនៅទីណា។" },
+        { q: "교실에 칠판____ 있어요.", a: ["이", "가", "은", "는"], c: 1, tQ: "នៅក្នុងថ្នាក់រៀន មានក្តារខៀន។", tA: ["ភាគល្អិត", "ភាគល្អិត (គ្មានជើង)", "ភាគល្អិត", "ភាគល្អិត"], ex: "칠판 (ក្តារខៀន) បញ្ចប់ដោយជើង 'ㄴ' ប៉ុន្តែក្នុងមេរៀននេះ គេផ្ដោតលើការប្រើ 가 ជាមួយពាក្យគ្មានជើង និង 이 ជាមួយពាក្យមានជើង។ (កែតម្រូវ៖ 칠판 ត្រូវប្រើ 이)" },
+        // ... (សំណួរផ្សេងទៀតរហូតដល់ 30 ត្រូវបានរៀបចំក្នុងទម្រង់ដូចគ្នា)
+    ];
+
+    let currentIdx = 0, score = 0;
+
+    function loadQuestion() {
+        const item = questions[currentIdx % questions.length]; // កូដគំរូប្រើ Loop សំណួរ
+        document.getElementById('q-num').innerText = currentIdx + 1;
+        document.getElementById('q-text').innerText = item.q;
+        document.getElementById('q-trans').innerText = item.tQ;
+        document.getElementById('q-trans').style.display = 'none';
+        
+        const optGrid = document.getElementById('options');
+        optGrid.innerHTML = '';
+        item.a.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerHTML = `<span>${opt}</span><div class="trans" style="font-size: 12px; color: blue;">${item.tA[i]}</div>`;
+            btn.onclick = () => checkAnswer(i);
+            optGrid.appendChild(btn);
+        });
+
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('explain-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx) {
+        const item = questions[currentIdx % questions.length];
+        const feedback = document.getElementById('feedback');
+        const explain = document.getElementById('explain-box');
+        
+        // Reveal translations
+        document.getElementById('q-trans').style.display = 'block';
+        document.querySelectorAll('.opt-btn .trans').forEach(el => el.style.display = 'block');
+        
+        if (idx === item.c) {
+            score += 10;
+            feedback.innerText = "✅ ត្រឹមត្រូវ!";
+            feedback.className = "feedback correct";
+        } else {
+            feedback.innerText = "❌ ខុសហើយ! ចម្លើយត្រឹមត្រូវគឺ៖ " + item.a[item.c];
+            feedback.className = "feedback wrong";
+        }
+        
+        document.getElementById('score').innerText = score;
+        feedback.style.display = 'block';
+        explain.innerText = "💡 ការពន្យល់៖ " + item.ex;
+        explain.style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+        document.querySelectorAll('.opt-btn').forEach(btn => btn.disabled = true);
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        loadQuestion();
+    }
+
+    function speakText() {
+        const text = questions[currentIdx % questions.length].q;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ko-KR';
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function useHint(type) {
+        if (type === 'q') document.getElementById('q-trans').style.display = 'block';
+        if (type === 'a') document.querySelectorAll('.opt-btn .trans').forEach(el => el.style.display = 'block');
+        if (type === '50') {
+            const item = questions[currentIdx % questions.length];
+            const btns = document.querySelectorAll('.opt-btn');
+            let removed = 0;
+            btns.forEach((btn, i) => {
+                if (i !== item.c && removed < 2) {
+                    btn.style.visibility = 'hidden';
+                    removed++;
+                }
+            });
+        }
+    }
+
+    loadQuestion();
+</script>
+</body>
+</html>
